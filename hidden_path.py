@@ -1,20 +1,6 @@
 import sys
 
 
-class AdjacencyMatrix:
-    def __init__(self, rows, cols):
-        self.rows = rows
-        self.cols = cols
-        self.vertices = rows*cols
-        self.graph = [[]*(self.vertices)]*(self.vertices)
-
-
-    def print_graph(self):
-        for idx, row in enumerate(self.graph):
-            if (idx + 1) % self.cols == 0:
-                print()
-            else:
-                print(row, end="")
 
 
 def extract_config(filename):
@@ -32,7 +18,6 @@ def extract_config(filename):
 
 def main(strategy, filename):
     # TODO
-    G = AdjacencyMatrix(3,3)
     config = extract_config(filename)
 
     print(config)
