@@ -67,14 +67,14 @@ def dummy():
 #                 # teleporter entrance
 #                 pass
     pass
-        
 
-def bfs(G):
+
+def bfs(G) -> tuple[deque, bool]:
     x = int(START[0])
     y = int(START[1])
 
     fringe = deque() # first in first out 
-    expanded = set()
+    expanded = deque()
 
     fringe.append((x, y))
 
@@ -87,14 +87,12 @@ def bfs(G):
         type = G[y][x]
 
         # print(f"-- BFS expanded: {type} at {curr_tile} --")
+        expanded.append(curr_tile)
 
         if type == "X":
             # expanded the goal tile! 
-            print(f"found goal at ({x, y})")
-            return 0
-
-        expanded.add(curr_tile)
-
+            # print(f"found goal at ({x, y})")
+            return expanded, True
 
         # -- generation --
 
@@ -106,17 +104,14 @@ def bfs(G):
                 # OOM
                 continue
 
-            # print(f"-- BFS: inspecting ({curr_x}, {curr_y}) --\n")
-
             tile = G[curr_y][curr_x]
 
             if (curr_x, curr_y) in expanded:
-                # print(f"BFS: already expanded {tile}")
                 continue
             elif (curr_x, curr_y) in fringe:
                 # should never see this, BFS always vists each node in fringe per layer once
                 # ie; you'll never get to layer i and try to generate a node in layer i - 1 (it'll already be expanded)
-                print(f"BFS: already generated {tile}")
+                # print(f"BFS: already generated {tile}")
                 continue
 
 
@@ -125,12 +120,12 @@ def bfs(G):
                 case "X" | "." | "M" | "B":
                     # found goal
                     fringe.append((curr_x, curr_y))
-                    print(f"BFS generated: {tile}\n")
 
                 case "W":
                     # wall
                     # continue?
-                    print("BFS: hit a wall")
+                    # print("BFS: hit a wall")
+                    pass
 
                 case _:
                     # teleports
@@ -138,9 +133,7 @@ def bfs(G):
                         num = int(tile)
                     except Exception:
                         print(f"UNKNOWN SYMBOL {tile}. Exiting")
-                        return -1
-
-                    print(num)
+                        return None
 
                     if num % 2:
                         # teleporter exit
@@ -150,8 +143,7 @@ def bfs(G):
                         # teleporter entrance
                         pass
 
-            # print(f"\n === next direction === \n")
-            print(f"")
+    return expanded, False
                 
     
     
@@ -171,6 +163,7 @@ def extract_config(filename):
 
 def main(strategy, filename):
     # TODO
+    print(f"{strategy} Search Initiated")
     config = extract_config(filename)
     
     global ROWS, COLS
@@ -179,19 +172,33 @@ def main(strategy, filename):
     global START
     START = config["s0"]
 
-    print(ROWS, COLS)
+    # print(ROWS, COLS)
 
     G = config["map"]
-    print(config)
+    # print(config)
 
-    bfs(G)
+    expanded, status = bfs(G)
+    expand_order = ""
+    while expanded:
+        v = expanded.popleft()
+        expand_order += f"{str(v)},"
+    
+    expand_order = expand_order[:-1]
+    print(f"Expanded: {expand_order}")
+
+    if status:
+        print(f"Path Found: [{expand_order}]")
+        print("taking this path will cost x willpower")
+    else:
+        print("NO PATH FOUND!")
+        
 
     return
 
 if __name__ == '__main__':   
     if len(sys.argv) < 3:
         # You can modify these values to test your code
-        strategy = 'B'
+        strategy = 'BFS'
         filename = 'example1.txt'
     else:
         strategy = sys.argv[1]
