@@ -86,7 +86,7 @@ def bfs(G: SearchGraph):
                 if 0 <= nx < G.cols and 0 <= ny < G.rows:
                     if G.g[ny][nx] != "W":
                         neighbours.append((nx, ny))
-
+        
         for nb in neighbours:
             if nb not in expanded_set and nb not in in_fringe:
                 # find child of nb, set nb as parent of child and add child to fringe
@@ -108,7 +108,7 @@ def extract_config(filename):
         map = f.readlines()
 
     return {
-        "dims": (dims[0], dims[1].strip()[0]),
+        "dims": (dims[0], dims[1].strip()),
         "s0": (start_coords[0], start_coords[1].strip()[0]),
         "map": [[tile for tile in x.strip()] for x in map]
     }
@@ -144,7 +144,6 @@ def main(strategy, filename):
     cols, rows = int(config["dims"][0]), int(config["dims"][1])
     start = config["s0"]
     g = config["map"]
-    print(g)
 
     G = SearchGraph(g, rows, cols, start)
     G.find_tps()
@@ -168,7 +167,7 @@ if __name__ == '__main__':
     if len(sys.argv) < 3:
         # You can modify these values to test your code
         strategy = 'BFS'
-        filename = 'example1.txt'
+        filename = 'tests/no_path.txt'
     else:
         strategy = sys.argv[1]
         filename = sys.argv[2]
