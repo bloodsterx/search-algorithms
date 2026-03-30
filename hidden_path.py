@@ -10,140 +10,93 @@ DIRECTIONS = [
     
 ] # (x, y) from top left
 
-"""
-[
-    [. W .],
-    [B . M],
-    [X . .],
-]
-"""
+class SearchGraph:
+    def __init__(self, g: list[list[str]], rows, cols, start):
+        self.g = g
+        self.rows = rows
+        self.cols = cols
+        self.start = start
+        self.tp = {} # [(), ()]
+        self.path_cost = 0
+        self.expanded = []
+        self.path = []
 
-def dummy():
-#     match tile:
-#         case "X":
-#             # found goal
-            
-#             break
+    def find_tps(self):
+        """ quadratic scan of map to find the teleporter locations """ 
+        for i in range(self.rows):
+            for j in range(self.cols):
+                tile = self.g[i][j]
+                if tile.isdigit() and int(tile) % 2 != 0:
+                    # odd
+                    self.tp[tile] = [(j, i)]
 
-#         case ".":
-#             # normal path
-#             print(".")
-#             break 
+                    if str(int(tile) + 1) in self.tp:
+                        # exit already found, append to complete the entrance-exit tuple
+                        self.tp[tile].append(self.tp[str(int(tile) + 1)][0])
 
-#         case "W":
-#             # wall
-#             # continue?
-#             print("W")
+                elif tile.isdigit():
+                    # even
+                    self.tp[tile] = [(j, i)]
 
-#             break
+                    if str(int(tile) - 1) in self.tp:
+                        self.tp[str(int(tile) - 1)].append((j, i))
 
-#         case "M":
-#             # mud
-#             print("M")
+    def add_cost(self, cost):
+        self.path_cost += cost
 
-#             break
+def bfs(G: SearchGraph):
+    start = (int(G.start[0]), int(G.start[1]))
 
-#         case "B":
-#             # boulder
-#             print("B")
-
-#             break
-
-#         case _:
-#             # teleports
-#             try:
-#                 num = int(tile)
-#             except Exception:
-#                 print(f"UNKNOWN SYMBOL {tile}. Exiting")
-#                 return -1
-
-#             print(num)
-
-#             if num % 2:
-#                 # teleporter exit
-#                 pass
-            
-#             else:
-#                 # teleporter entrance
-#                 pass
-    pass
-
-
-def bfs(G) -> tuple[deque, bool]:
-    x = int(START[0])
-    y = int(START[1])
-
-    fringe = deque() # first in first out 
-    expanded = deque()
-
-    fringe.append((x, y))
+    fringe = deque()
+    fringe.append(start)
+    expanded_set = set()
+    expanded_order = []
+    in_fringe = {start}
+    parent = {start: None}
 
     while fringe:
+        node = fringe.popleft()
+        in_fringe.discard(node)
+        x, y = node
 
-        # -- expansion --
-        curr_tile = fringe.popleft()
-        x = curr_tile[0]
-        y = curr_tile[1]
-        type = G[y][x]
+        if node in expanded_set:
+            continue
+        expanded_set.add(node)
+        expanded_order.append(node)
 
-        # print(f"-- BFS expanded: {type} at {curr_tile} --")
-        expanded.append(curr_tile)
+        tile = G.g[y][x]
+        if tile == "X":
+            path = []
+            cur = node
+            while cur is not None:
+                path.append(cur)
+                cur = parent[cur]
+            path.reverse()
+            G.expanded = expanded_order
+            G.path = path
+            return True
 
-        if type == "X":
-            # expanded the goal tile! 
-            # print(f"found goal at ({x, y})")
-            return expanded, True
+        neighbours = []
+        if tile.isdigit() and int(tile) % 2 != 0 and tile in G.tp and len(G.tp[tile]) == 2:
+            # standing at tp entrance, the only move is teleporting to exit
+            neighbours.append(G.tp[tile][1])
+        else:
+            for dx, dy in DIRECTIONS:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < G.cols and 0 <= ny < G.rows:
+                    if G.g[ny][nx] != "W":
+                        neighbours.append((nx, ny))
 
-        # -- generation --
+        for nb in neighbours:
+            if nb not in expanded_set and nb not in in_fringe:
+                # find child of nb, set nb as parent of child and add child to fringe
+                fringe.append(nb)
+                in_fringe.add(nb)
+                parent[nb] = node
 
-        for (dx, dy) in DIRECTIONS:
-            curr_x = x + dx
-            curr_y = y + dy
-
-            if (curr_x < 0 or curr_x >= COLS) or (curr_y < 0 or curr_y >= ROWS):
-                # OOM
-                continue
-
-            tile = G[curr_y][curr_x]
-
-            if (curr_x, curr_y) in expanded:
-                continue
-            elif (curr_x, curr_y) in fringe:
-                # should never see this, BFS always vists each node in fringe per layer once
-                # ie; you'll never get to layer i and try to generate a node in layer i - 1 (it'll already be expanded)
-                # print(f"BFS: already generated {tile}")
-                continue
-
-
-            match tile:
-                # BFS uninformed - only care about walls and teleports (other edges)
-                case "X" | "." | "M" | "B":
-                    # found goal
-                    fringe.append((curr_x, curr_y))
-
-                case "W":
-                    # wall
-                    # continue?
-                    # print("BFS: hit a wall")
-                    pass
-
-                case _:
-                    # teleports
-                    try:
-                        num = int(tile)
-                    except Exception:
-                        print(f"UNKNOWN SYMBOL {tile}. Exiting")
-                        return None
-
-                    if num % 2:
-                        # teleporter exit
-                        pass
-                    
-                    else:
-                        # teleporter entrance
-                        pass
-
-    return expanded, False
+    G.expanded = expanded_order
+    G.path = []
+    return False
                 
     
     
@@ -161,37 +114,50 @@ def extract_config(filename):
     }
 
 
+def calc_cost(G: SearchGraph, path):
+    cost = 0
+    for i in range(1, len(path)):
+        prev = path[i - 1]
+        curr = path[i]
+        prev_tile = G.g[prev[1]][prev[0]]
+        curr_tile = G.g[curr[1]][curr[0]]
+
+        # teleport transition costs 0
+        if prev_tile.isdigit() and int(prev_tile) % 2 != 0:
+            continue
+
+        if curr_tile == "M":
+            cost += 2
+        elif curr_tile == "B":
+            cost += 3
+        else:
+            cost += 1
+    return cost
+
+
 def main(strategy, filename):
-    # TODO
     print(f"{strategy} Search Initiated")
     config = extract_config(filename)
-    
-    global ROWS, COLS
-    COLS, ROWS = int(config["dims"][0]), int(config["dims"][1])
 
-    global START
-    START = config["s0"]
+    cols, rows = int(config["dims"][0]), int(config["dims"][1])
+    start = config["s0"]
+    g = config["map"]
 
-    # print(ROWS, COLS)
+    G = SearchGraph(g, rows, cols, start)
+    G.find_tps()
 
-    G = config["map"]
-    # print(config)
+    found = bfs(G)
 
-    expanded, status = bfs(G)
-    expand_order = ""
-    while expanded:
-        v = expanded.popleft()
-        expand_order += f"{str(v)},"
-    
-    expand_order = expand_order[:-1]
-    print(f"Expanded: {expand_order}")
+    expanded_str = "".join(f"({x}, {y})" for x, y in G.expanded)
+    print(f"Expanded: {expanded_str}")
 
-    if status:
-        print(f"Path Found: [{expand_order}]")
-        print("taking this path will cost x willpower")
+    if found:
+        path_str = ", ".join(f"({x}, {y})" for x, y in G.path)
+        print(f"Path Found: [{path_str}]")
+        cost = calc_cost(G, G.path)
+        print(f"Taking this path will cost: {cost} Willpower")
     else:
         print("NO PATH FOUND!")
-        
 
     return
 

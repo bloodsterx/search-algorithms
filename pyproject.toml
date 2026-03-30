@@ -1,0 +1,9 @@
+[project]
+name = "the-hidden-path-a-search-for-the-lost-treasure-comp3608"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pytest>=9.0.2",
+]
