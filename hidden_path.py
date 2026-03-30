@@ -138,7 +138,7 @@ def calc_cost(G: SearchGraph, path):
 def main(strategy, filename):
     match strategy:
         case "B":
-            print(f"{strategy} Search Initiated")
+            print(f"{strategy}FS Search Initiated")
     config = extract_config(filename)
 
     cols, rows = int(config["dims"][0]), int(config["dims"][1])
