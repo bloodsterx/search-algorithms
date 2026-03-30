@@ -144,6 +144,7 @@ def main(strategy, filename):
     cols, rows = int(config["dims"][0]), int(config["dims"][1])
     start = config["s0"]
     g = config["map"]
+    print(g)
 
     G = SearchGraph(g, rows, cols, start)
     G.find_tps()
