@@ -41,18 +41,92 @@ class SearchGraph:
                     if str(int(tile) - 1) in self.tp:
                         self.tp[str(int(tile) - 1)].append((j, i))
 
-    def add_cost(self, cost):
-        self.path_cost += cost
 
-def bfs(G: SearchGraph):
-    start = (int(G.start[0]), int(G.start[1]))
+    def calc_cost(self):
+        cost = 0
+        for i in range(1, len(self.path)):
+            prev = self.path[i - 1]
+            curr = self.path[i]
+            prev_tile = self.g[prev[1]][prev[0]]
+            curr_tile = self.g[curr[1]][curr[0]]
 
+            # teleport transition costs 0
+            if prev_tile.isdigit() and int(prev_tile) % 2 != 0:
+                continue
+
+            if curr_tile == "M":
+                cost += 2
+            elif curr_tile == "B":
+                cost += 3
+            else:
+                cost += 1
+        return cost
+
+
+def dfs(G: SearchGraph):
     fringe = deque()
-    fringe.append(start)
+    fringe.append(G.start)
     expanded_set = set()
     expanded_order = []
-    in_fringe = {start}
-    parent = {start: None}
+    in_fringe = {G.start}
+    parent = {G.start: None}
+
+    while fringe:
+        # expansion and exploration
+        node = fringe.pop()
+        in_fringe.discard(node)
+        x, y = node
+        tile = G.g[y][x]
+
+        if node in expanded_set:
+            continue
+
+        expanded_set.add(node)
+        expanded_order.append(node)
+        
+        if tile == "X":
+            path = []
+            cur = node
+
+            while cur is not None:
+                path.append(cur)
+                cur = parent[cur]
+            
+            path.reverse()
+            G.expanded = expanded_order
+            G.path = path
+            return True
+
+        neighbours = []
+        # generation
+        if tile.isdigit() and int(tile) % 2 != 0 and tile in G.tp and len(G.tp[tile]) == 2:
+            neighbours.append(G.tp[tile][1])
+        else:
+            for dx, dy in DIRECTIONS:
+                nx, ny = x + dx, y + dy
+
+                if 0 <= nx < G.cols and 0 <= ny < G.rows:
+                    if G.g[ny][nx] != "W":
+                        neighbours.append((nx, ny))
+        
+        for nb in neighbours:
+            if nb not in expanded_set and nb not in in_fringe:
+                fringe.append(nb)
+                in_fringe.add(nb)
+                parent[nb] = node
+
+    G.expanded = expanded_order
+    G.path = []
+    return False
+
+def bfs(G: SearchGraph):
+
+    fringe = deque()
+    fringe.append(G.start)
+    expanded_set = set()
+    expanded_order = []
+    in_fringe = {G.start}
+    parent = {G.start: None}
 
     while fringe:
         node = fringe.popleft()
@@ -114,25 +188,7 @@ def extract_config(filename):
     }
 
 
-def calc_cost(G: SearchGraph, path):
-    cost = 0
-    for i in range(1, len(path)):
-        prev = path[i - 1]
-        curr = path[i]
-        prev_tile = G.g[prev[1]][prev[0]]
-        curr_tile = G.g[curr[1]][curr[0]]
 
-        # teleport transition costs 0
-        if prev_tile.isdigit() and int(prev_tile) % 2 != 0:
-            continue
-
-        if curr_tile == "M":
-            cost += 2
-        elif curr_tile == "B":
-            cost += 3
-        else:
-            cost += 1
-    return cost
 
 
 def main(strategy, filename):
@@ -156,7 +212,7 @@ def main(strategy, filename):
     if found:
         path_str = ", ".join(f"({x}, {y})" for x, y in G.path)
         print(f"Path Found: [{path_str}]")
-        cost = calc_cost(G, G.path)
+        cost = G.calc_cost()
         print(f"Taking this path will cost: {cost} Willpower")
     else:
         print("NO PATH FOUND!")

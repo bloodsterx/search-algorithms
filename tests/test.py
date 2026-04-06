@@ -3,7 +3,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from hidden_path import SearchGraph, extract_config
+from hidden_path import SearchGraph, extract_config, dfs, bfs
 
 PASS = "\033[92mPASS\033[0m"
 FAIL = "\033[91mFAIL\033[0m"
@@ -57,3 +57,15 @@ class TestFindTps:
         print(f"  tp:    {g.tp}")
         check("tp['1'] pair", [(0, 0), (2, 0)], g.tp["1"])
         check("tp['3'] pair", [(0, 1), (2, 1)], g.tp["3"])
+
+class TestDFS:
+    def test_basic(self):
+        config = extract_config(os.path.join(os.path.dirname(__file__), "basic.txt"))
+        cols, rows = int(config["dims"][0]), int(config["dims"][1])
+        G = SearchGraph(config["map"], rows, cols, config["s0"])
+        G.find_tps()
+        found = dfs(G)
+        assert found
+        assert G.expanded == [(0, 0), (1, 0), (2, 0), (3, 0), (2, 2), (3, 2), (3, 3), (2, 3), (1, 3)]
+        assert G.path == [(0, 0), (1, 0), (2, 0), (3, 0), (2, 2), (2, 3), (1, 3)]
+        assert G.calc_cost() == 5
